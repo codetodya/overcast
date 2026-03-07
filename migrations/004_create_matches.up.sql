@@ -1,13 +1,15 @@
-CREATE TYPE match_status AS ENUM ('upcoming', 'live', 'completed', 'abandoned');
+CREATE TYPE match_status AS ENUM ('scheduled', 'toss', 'live', 'innings_break', 'completed');
 CREATE TYPE match_format AS ENUM ('T20I', 'ODI', 'Test');
 
 CREATE TABLE matches (
     id VARCHAR(50) PRIMARY KEY,
     team_a VARCHAR(100) NOT NULL,
     team_b VARCHAR(100) NOT NULL,
+    venue VARCHAR(200),
     format match_format NOT NULL,
+    overs_per_side INTEGER NOT NULL DEFAULT 20,
     start_time TIMESTAMPTZ NOT NULL,
-    status match_status NOT NULL DEFAULT 'upcoming',
+    status match_status NOT NULL DEFAULT 'scheduled',
     current_over DECIMAL(5,1) DEFAULT 0,
     current_score JSONB DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

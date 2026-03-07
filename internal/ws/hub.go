@@ -56,6 +56,11 @@ func (h *Hub) Run() {
 	}
 }
 
+// Broadcast sends a message to all connected clients.
+func (h *Hub) Broadcast(msg []byte) {
+	h.broadcast <- msg
+}
+
 func (h *Hub) ClientCount() int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

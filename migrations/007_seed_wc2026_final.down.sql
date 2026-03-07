@@ -1,0 +1,1 @@
+DELETE FROM matches WHERE id = 'WC2026-FINAL-001';

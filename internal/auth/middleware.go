@@ -2,7 +2,7 @@ package auth
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -14,22 +14,32 @@ import (
 
 var (
 	authClient *firebaseAuth.Client
+	authErr    error
 	once       sync.Once
 )
 
-func getAuthClient() *firebaseAuth.Client {
+func getAuthClient() (*firebaseAuth.Client, error) {
 	once.Do(func() {
 		app, err := firebase.NewApp(context.Background(), nil)
 		if err != nil {
-			log.Fatalf("failed to initialize firebase app: %v", err)
+			authErr = fmt.Errorf("failed to initialize firebase app: %w", err)
+			return
 		}
 		client, err := app.Auth(context.Background())
 		if err != nil {
-			log.Fatalf("failed to get firebase auth client: %v", err)
+			authErr = fmt.Errorf("failed to get firebase auth client: %w", err)
+			return
 		}
 		authClient = client
 	})
-	return authClient
+	return authClient, authErr
+}
+
+// ResetAuthClient resets the singleton for testing.
+func ResetAuthClient() {
+	once = sync.Once{}
+	authClient = nil
+	authErr = nil
 }
 
 func FirebaseAuthMiddleware() gin.HandlerFunc {
@@ -50,7 +60,11 @@ func FirebaseAuthMiddleware() gin.HandlerFunc {
 			token = parts[1]
 		}
 
-		client := getAuthClient()
+		client, clientErr := getAuthClient()
+		if clientErr != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "auth service unavailable"})
+			return
+		}
 		decoded, err := client.VerifyIDToken(context.Background(), token)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
