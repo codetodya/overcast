@@ -2,17 +2,33 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'package:overcast/core/constants.dart';
 import 'package:overcast/features/auth/models/user_model.dart';
 import 'package:overcast/features/auth/repositories/auth_repository.dart';
 
-final authStateProvider = StreamProvider<User?>((ref) {
+/// In dev mode, emits a non-null sentinel so the router treats us as "logged in".
+/// In production, streams real Firebase auth state.
+final authStateProvider = StreamProvider<Object?>((ref) {
+  if (kDevMode) {
+    return Stream.value('dev-user');
+  }
   return FirebaseAuth.instance.authStateChanges();
 });
 
 final currentUserProvider = FutureProvider<UserModel?>((ref) async {
   final authState = ref.watch(authStateProvider);
-  final firebaseUser = authState.valueOrNull;
-  if (firebaseUser == null) return null;
+  final value = authState.valueOrNull;
+  if (value == null) return null;
+
+  if (kDevMode) {
+    return UserModel(
+      id: 'dev-user-id',
+      firebaseUid: 'dev-firebase-uid',
+      email: 'dev@overcast.local',
+      displayName: 'Dev User',
+      createdAt: DateTime.now(),
+    );
+  }
 
   final repo = ref.watch(authRepositoryProvider);
   return repo.verifyToken();
@@ -57,6 +73,7 @@ Future<UserCredential> signUpWithEmail(
 }
 
 Future<void> signOut() async {
+  if (kDevMode) return;
   await GoogleSignIn().signOut();
   await FirebaseAuth.instance.signOut();
 }

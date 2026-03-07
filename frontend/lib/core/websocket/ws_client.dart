@@ -33,10 +33,15 @@ class WsClient {
     if (_disposed) return;
 
     try {
-      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
-      if (token == null) return;
+      String? token;
+      if (!kDevMode) {
+        token = await FirebaseAuth.instance.currentUser?.getIdToken();
+        if (token == null) return;
+      }
 
-      final uri = Uri.parse('$kWsBaseUrl/$matchId?token=$token');
+      final uri = token != null
+          ? Uri.parse('$kWsBaseUrl/$matchId?token=$token')
+          : Uri.parse('$kWsBaseUrl/$matchId');
       _channel = WebSocketChannel.connect(uri);
 
       _channel!.stream.listen(
