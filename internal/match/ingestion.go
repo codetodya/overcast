@@ -12,13 +12,20 @@ import (
 	"github.com/sumit/overcast/pkg/db"
 )
 
+// OverResult stores the runs scored in a single over.
+type OverResult struct {
+	Over int `json:"over"`
+	Runs int `json:"runs"`
+}
+
 // MatchState represents the current state from a data source.
 type MatchState struct {
-	MatchID     string  `json:"match_id"`
-	Status      string  `json:"status"`
-	CurrentOver float64 `json:"current_over"`
-	Score       string  `json:"score"`
-	LastOverRuns int    `json:"last_over_runs"`
+	MatchID      string       `json:"match_id"`
+	Status       string       `json:"status"`
+	CurrentOver  float64      `json:"current_over"`
+	Score        string       `json:"score"`
+	LastOverRuns int          `json:"last_over_runs"`
+	OverHistory  []OverResult `json:"over_history"`
 }
 
 // MatchDataSource is the interface for match data providers.
@@ -93,7 +100,7 @@ func scoreCompletedOver(ctx context.Context, matchID string, overNumber, actualR
 		}
 
 		points := scoring.ScoreOver(predictedValue, actualRuns)
-		updatePredictionPoints(ctx, predID, points)
+		updatePredictionResult(ctx, predID, points, actualRuns)
 
 		if points > 0 {
 			if err := leaderboard.UpdateScore(ctx, groupID, matchID, userID, float64(points)); err != nil {
@@ -103,13 +110,13 @@ func scoreCompletedOver(ctx context.Context, matchID string, overNumber, actualR
 	}
 }
 
-func updatePredictionPoints(ctx context.Context, predID string, points int) {
+func updatePredictionResult(ctx context.Context, predID string, points, actualValue int) {
 	_, err := db.Pool.Exec(ctx,
-		`UPDATE predictions SET points_awarded = $1 WHERE id = $2`,
-		points, predID,
+		`UPDATE predictions SET points_awarded = $1, actual_value = $2 WHERE id = $3`,
+		points, actualValue, predID,
 	)
 	if err != nil {
-		log.Printf("failed to update prediction points: %v", err)
+		log.Printf("failed to update prediction result: %v", err)
 	}
 }
 

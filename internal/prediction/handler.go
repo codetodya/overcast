@@ -28,6 +28,7 @@ type PredictionResponse struct {
 	PredictionType string    `json:"prediction_type"`
 	OverNumber     *int      `json:"over_number"`
 	PredictedValue int       `json:"predicted_value"`
+	ActualValue    *int      `json:"actual_value"`
 	PointsAwarded  int       `json:"points_awarded"`
 	SubmittedAt    time.Time `json:"submitted_at"`
 }
@@ -92,7 +93,7 @@ func GetMatchPredictionsHandler(c *gin.Context) {
 
 	rows, err := db.Pool.Query(c.Request.Context(),
 		`SELECT id, user_id, group_id, match_id, prediction_type, over_number,
-		        predicted_value, points_awarded, submitted_at
+		        predicted_value, actual_value, points_awarded, submitted_at
 		 FROM predictions
 		 WHERE user_id = $1 AND match_id = $2
 		 ORDER BY submitted_at`, userID, matchID,
@@ -107,7 +108,7 @@ func GetMatchPredictionsHandler(c *gin.Context) {
 	for rows.Next() {
 		var p PredictionResponse
 		if err := rows.Scan(&p.ID, &p.UserID, &p.GroupID, &p.MatchID, &p.PredictionType,
-			&p.OverNumber, &p.PredictedValue, &p.PointsAwarded, &p.SubmittedAt); err != nil {
+			&p.OverNumber, &p.PredictedValue, &p.ActualValue, &p.PointsAwarded, &p.SubmittedAt); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 			return
 		}
@@ -120,6 +121,12 @@ func GetMatchPredictionsHandler(c *gin.Context) {
 func validatePredictionType(req SubmitRequest) error {
 	switch req.PredictionType {
 	case "TEAM_TOTAL":
+		if req.OverNumber == nil {
+			return &validationError{"over_number is required for TEAM_TOTAL (1 = first innings, 2 = second innings)"}
+		}
+		if *req.OverNumber != 1 && *req.OverNumber != 2 {
+			return &validationError{"over_number must be 1 or 2 for TEAM_TOTAL predictions"}
+		}
 		return nil
 	case "OVER":
 		if req.OverNumber == nil {

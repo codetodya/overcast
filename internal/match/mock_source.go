@@ -1,9 +1,13 @@
 package match
 
-import "context"
+import (
+	"context"
+	"sync"
+)
 
 // MockSource is a mock implementation of MatchDataSource for testing and MVP.
 type MockSource struct {
+	mu     sync.RWMutex
 	States map[string]*MatchState
 }
 
@@ -24,6 +28,9 @@ func NewMockSource() *MockSource {
 
 // FetchState returns the mock state for a match.
 func (m *MockSource) FetchState(ctx context.Context, matchID string) (*MatchState, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
 	state, ok := m.States[matchID]
 	if !ok {
 		return &MatchState{
@@ -31,5 +38,8 @@ func (m *MockSource) FetchState(ctx context.Context, matchID string) (*MatchStat
 			Status:  "scheduled",
 		}, nil
 	}
-	return state, nil
+
+	// Return a copy to avoid data races after releasing the lock.
+	cp := *state
+	return &cp, nil
 }

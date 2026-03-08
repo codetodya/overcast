@@ -6,6 +6,8 @@ import (
 	"os"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sumit/overcast/pkg/env"
+
 	"github.com/sumit/overcast/internal/auth"
 	"github.com/sumit/overcast/internal/groups"
 	"github.com/sumit/overcast/internal/leaderboard"
@@ -17,7 +19,19 @@ import (
 )
 
 func main() {
+	env.LoadFile(".env")
+
 	ctx := context.Background()
+
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		dsn = "postgres://localhost:5432/overcast?sslmode=disable"
+	}
+
+	// Run migrations before connecting the pool
+	if err := db.RunMigrations(dsn); err != nil {
+		log.Fatalf("Failed to run migrations: %v", err)
+	}
 
 	if err := db.InitPostgres(ctx); err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
@@ -37,6 +51,11 @@ func main() {
 	r := gin.Default()
 
 	authMiddleware := auth.FirebaseAuthMiddleware()
+
+	// Health check (public, used by ALB)
+	r.GET("/api/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{"status": "ok"})
+	})
 
 	// Public routes
 	r.POST("/api/waitlist", waitlist.JoinHandler)
@@ -75,6 +94,14 @@ func main() {
 
 		// WebSocket
 		protected.GET("/ws/:matchId", ws.HandleWebSocket)
+	}
+
+	// Admin routes (API key auth, not Firebase)
+	admin := r.Group("/api/admin")
+	admin.Use(match.AdminAuthMiddleware())
+	{
+		admin.PUT("/matches/:matchId/state", match.UpdateMatchStateHandler(source))
+		admin.POST("/matches/:matchId/advance-over", match.AdvanceOverHandler(source))
 	}
 
 	port := os.Getenv("PORT")

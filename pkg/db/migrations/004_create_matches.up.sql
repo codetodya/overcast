@@ -1,7 +1,14 @@
-CREATE TYPE match_status AS ENUM ('scheduled', 'toss', 'live', 'innings_break', 'completed');
-CREATE TYPE match_format AS ENUM ('T20I', 'ODI', 'Test');
+DO $$ BEGIN
+    CREATE TYPE match_status AS ENUM ('scheduled', 'toss', 'live', 'innings_break', 'completed');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE matches (
+DO $$ BEGIN
+    CREATE TYPE match_format AS ENUM ('T20I', 'ODI', 'Test');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+CREATE TABLE IF NOT EXISTS matches (
     id VARCHAR(50) PRIMARY KEY,
     team_a VARCHAR(100) NOT NULL,
     team_b VARCHAR(100) NOT NULL,
@@ -16,5 +23,5 @@ CREATE TABLE matches (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_matches_status ON matches(status);
-CREATE INDEX idx_matches_start_time ON matches(start_time);
+CREATE INDEX IF NOT EXISTS idx_matches_status ON matches(status);
+CREATE INDEX IF NOT EXISTS idx_matches_start_time ON matches(start_time);

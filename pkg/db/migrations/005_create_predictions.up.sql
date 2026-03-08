@@ -1,6 +1,9 @@
-CREATE TYPE prediction_type AS ENUM ('over_runs', 'wicket', 'boundary', 'extras', 'match_winner');
+DO $$ BEGIN
+    CREATE TYPE prediction_type AS ENUM ('over_runs', 'wicket', 'boundary', 'extras', 'match_winner');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE predictions (
+CREATE TABLE IF NOT EXISTS predictions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id),
     match_id VARCHAR(50) NOT NULL REFERENCES matches(id),
@@ -13,5 +16,5 @@ CREATE TABLE predictions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_predictions_user_match ON predictions(user_id, match_id);
-CREATE INDEX idx_predictions_match_over ON predictions(match_id, over_number);
+CREATE INDEX IF NOT EXISTS idx_predictions_user_match ON predictions(user_id, match_id);
+CREATE INDEX IF NOT EXISTS idx_predictions_match_over ON predictions(match_id, over_number);

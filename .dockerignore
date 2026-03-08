@@ -1,0 +1,6 @@
+web/
+frontend/
+.git/
+.env
+.env.local
+*.md

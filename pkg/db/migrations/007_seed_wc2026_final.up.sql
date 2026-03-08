@@ -8,4 +8,5 @@ VALUES (
     20,
     '2026-03-08T13:30:00+05:30',
     'scheduled'
-);
+)
+ON CONFLICT (id) DO NOTHING;

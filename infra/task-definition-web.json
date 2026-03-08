@@ -1,0 +1,42 @@
+{
+  "family": "overcast-web",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::879989086224:role/overcast-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::879989086224:role/overcast-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "overcast-web",
+      "image": "879989086224.dkr.ecr.ap-south-1.amazonaws.com/overcast-web:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "API_URL", "value": "http://overcast-alb-1077553034.ap-south-1.elb.amazonaws.com" },
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "3000" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/overcast-web",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:3000/ || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      }
+    }
+  ]
+}

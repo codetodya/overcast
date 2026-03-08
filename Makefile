@@ -1,6 +1,6 @@
-.PHONY: up down migrate migrate-test test build run
+.PHONY: up down migrate migrate-down migrate-version migrate-force test build run
 
-DATABASE_URL ?= postgres://overcast:overcast@localhost:5432/overcast?sslmode=disable
+DATABASE_URL ?= postgres://overcast:overcast@localhost:5435/overcast?sslmode=disable
 TEST_DATABASE_URL ?= postgres://overcast:overcast@localhost:5434/overcast_test?sslmode=disable
 
 up:
@@ -10,16 +10,17 @@ down:
 	docker compose down
 
 migrate:
-	@for f in migrations/*.up.sql; do \
-		echo "Running $$f..."; \
-		psql "$(DATABASE_URL)" -f "$$f" 2>&1 || true; \
-	done
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate up
 
-migrate-test:
-	@for f in migrations/*.up.sql; do \
-		echo "Running $$f..."; \
-		psql "$(TEST_DATABASE_URL)" -f "$$f" 2>&1 || true; \
-	done
+migrate-down:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate down
+
+migrate-version:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate version
+
+migrate-force:
+	@test -n "$(V)" || (echo "Usage: make migrate-force V=<version>" && exit 1)
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/migrate force $(V)
 
 test:
 	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test ./... -v -count=1

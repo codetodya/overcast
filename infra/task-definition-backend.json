@@ -1,0 +1,46 @@
+{
+  "family": "overcast-backend",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::879989086224:role/overcast-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::879989086224:role/overcast-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "overcast-backend",
+      "image": "879989086224.dkr.ecr.ap-south-1.amazonaws.com/overcast-backend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "PORT", "value": "8080" },
+        { "name": "GIN_MODE", "value": "release" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:879989086224:secret:overcast/database-url-uqcmk2" },
+        { "name": "REDIS_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:879989086224:secret:overcast/redis-url-6NBSrc" },
+        { "name": "ADMIN_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:879989086224:secret:overcast/admin-api-key-pkBrcR" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/overcast-backend",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8080/api/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 10
+      }
+    }
+  ]
+}

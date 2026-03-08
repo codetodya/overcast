@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "297763064247",
+    "project_id": "overcast-2622f",
+    "storage_bucket": "overcast-2622f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:297763064247:android:d56b6df76d2c163ba80032",
+        "android_client_info": {
+          "package_name": "com.overcast.overcast"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "297763064247-doneo36pja2ic99impl0gvlgnj8rh2fa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAAEnHKYwM0wSsY8gis_WX2reFMPax1Hqo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "297763064247-doneo36pja2ic99impl0gvlgnj8rh2fa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
